@@ -2,7 +2,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from .tool import Tool
+from .tool import Tool, resolve_path
 
 
 def run(directory: str, pattern: str, cwd: str) -> str:
@@ -39,7 +39,7 @@ class GlobTool(Tool):
     async def call(self, parameters: str, **kwargs) -> str:
         cwd = kwargs.get("cwd", Path.cwd().as_posix())
         params: dict = json.loads(parameters)
-        directory = params.get("directory", cwd)
+        directory = resolve_path(params.get("directory", cwd), cwd)
         pattern = params.get("pattern")
 
         p = Path(directory)

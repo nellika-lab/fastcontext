@@ -3,7 +3,7 @@ from pathlib import Path
 
 import aiofiles
 
-from .tool import Tool
+from .tool import Tool, resolve_path
 
 MAX_LINE = 2000
 MAX_LINE_LENGTH = 2000
@@ -39,6 +39,13 @@ class ReadTool(Tool):
 
         if not file_path:
             return "Read Tool: file path is required."
+
+        cwd = kwargs.get("cwd", Path.cwd().as_posix())
+        file_path = resolve_path(file_path, cwd)
+
+        if Path(file_path).is_dir():
+            entries = sorted(p.name + ("/" if p.is_dir() else "") for p in Path(file_path).iterdir())
+            return f"Read Tool: {file_path} is a directory. Contents:\n" + "\n".join(entries)
 
         if not Path(file_path).exists():
             return f"Read Tool: file {file_path} does not exist."

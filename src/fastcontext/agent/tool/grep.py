@@ -1,7 +1,8 @@
 import json
+import shutil
 from pathlib import Path
 
-from .tool import Tool
+from .tool import Tool, resolve_path
 
 
 class GrepTool(Tool):
@@ -64,8 +65,8 @@ class GrepTool(Tool):
         "required": ["pattern"],
     }
 
-    # Adjust this path if ripgrep is not in your system PATH
-    _rg_path = "/usr/bin/rg"
+    # Locate ripgrep on PATH (falls back to /usr/bin/rg)
+    _rg_path = shutil.which("rg") or "/usr/bin/rg"
 
     async def call(self, parameters: str, **kwargs) -> str:
         params: dict = json.loads(parameters)
@@ -84,6 +85,7 @@ class GrepTool(Tool):
         head_limit = params.get("head_limit")
         multiline = params.get("multiline")
 
+        path = resolve_path(path, cwd)
         if not Path(path).resolve().is_relative_to(Path(cwd).resolve()):
             return f"Permission error: `{path}` is not within the working directory `{cwd}`."
 

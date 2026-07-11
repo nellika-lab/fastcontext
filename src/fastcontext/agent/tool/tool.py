@@ -11,6 +11,34 @@ from fastcontext.agent.llm import Message
 MAX_TOOLRUN_TIMEOUT = 10
 
 
+def resolve_path(path: str, cwd: str) -> str:
+    """Resolve model-emitted paths against the working directory.
+
+    The model was trained on SWE-bench instances with repos mounted at
+    /<repo-name>/, so it often emits paths like /myrepo/src/x.py that do
+    not exist locally. Remap those onto cwd when the literal path is absent.
+    """
+    if not path:
+        return cwd
+    p = Path(path)
+    base = Path(cwd)
+    if not p.is_absolute():
+        return (base / p).as_posix()
+    if p.exists():
+        return path
+    parts = p.parts  # ('/', 'repo', 'src', ...)
+    if len(parts) >= 2:
+        # /<repo-name>[/rest] -> cwd[/rest]
+        candidate = base.joinpath(*parts[2:]) if len(parts) > 2 else base
+        if parts[1] == base.name or candidate.exists():
+            return candidate.as_posix()
+    # /src/... -> cwd/src/...
+    candidate = base.joinpath(*parts[1:])
+    if candidate.exists():
+        return candidate.as_posix()
+    return path
+
+
 class ToolResult(BaseModel):
     tool_call_id: str
     output: str
